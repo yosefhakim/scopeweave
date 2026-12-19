@@ -1,10 +1,38 @@
 from __future__ import annotations
+
 from pathlib import Path
+
 from core.models import ScanContext
 
-def export_md(ctx: ScanContext, output_path: str = "reports/scopeweave.md") -> Path:
-    out = Path(output_path)
-    out.parent.mkdir(parents=True, exist_ok=True)
+
+def _endpoint_graph_section(ctx: ScanContext) -> str:
+    art = getattr(ctx, "artifacts", None) or {}
+    graph = art.get("endpoint_graph") if isinstance(art, dict) else None
+    if not isinstance(graph, dict):
+        try:
+            from core.graph_analyzer import EndpointGraphAnalyzer
+
+            graph = EndpointGraphAnalyzer().analyze(ctx)
+        except Exception:
+            graph = {"host_count": 0, "edge_count": 0, "parameterized_paths": {}}
+
+    params = graph.get("parameterized_paths") or {}
+    lines = [
+        "## Endpoint Graph",
+        f"- **Hosts:** {graph.get('host_count', 0)}",
+        f"- **Edges:** {graph.get('edge_count', 0)}",
+        f"- **Parameterized Paths:** {len(params)}",
+    ]
+    for path_key, keys in list(params.items())[:20]:
+        joined_keys = ", ".join(keys) if isinstance(keys, (list, tuple, set)) else str(keys)
+        lines.append(f"  - `{path_key}`: {joined_keys}")
+    return "\n".join(lines)
+
+
+def export_markdown(ctx: ScanContext, out_path: str | Path) -> Path:
+    path = Path(out_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
     lines = [
         f"# ScopeWeave Report — {ctx.target.root}",
         "",
@@ -14,18 +42,22 @@ def export_md(ctx: ScanContext, output_path: str = "reports/scopeweave.md") -> P
         "",
         "## Findings",
     ]
+
     if not ctx.findings:
         lines.append("- No findings recorded.")
     else:
-        for f in ctx.findings:
-            lines.append(f"- **[{f.severity.value.upper()}]** {f.title} — `{f.target}` (`{f.source_tool}`, conf={f.confidence})")
-    corr = ctx.artifacts.get("correlation") or {}
-    chains = corr.get("attack_chains") or []
+        for finding in ctx.findings:
+            lines.append(f"- **[{finding.severity.value.upper()}]** {finding.title} (`{finding.target}`)")
+
+    chains = (ctx.artifacts or {}).get("correlation", {}).get("attack_chains") or []
     lines.extend(["", "## Attack Chains"])
     if not chains:
         lines.append("- None detected.")
     else:
-        for c in chains:
-            lines.append(f"- **{c['host']}** — score `{c['risk_score']}` ({ ', '.join(c['categories']) })")
-    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return out
+        for chain in chains:
+            lines.append(f"- {chain}")
+
+    lines.extend(["", _endpoint_graph_section(ctx), ""])
+    content = "\n".join(lines)
+    path.write_text(content, encoding="utf-8")
+    return path

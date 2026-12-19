@@ -100,5 +100,41 @@ class SynthesisTests(unittest.TestCase):
         self.assertLessEqual(noisy_score, real_score)
         self.assertEqual(s_noisy["hosts_with_findings"], 1)
         self.assertEqual(s_real["hosts_with_findings"], 1)
+
+    def test_reports_include_endpoint_graph(self):
+        import importlib
+        import json
+        import tempfile
+        from pathlib import Path
+        from core.graph_analyzer import EndpointGraphAnalyzer
+        from core.models import Asset, AssetType, ScanContext, Target
+
+        ctx = ScanContext(
+            target=Target(root="example.com"),
+            assets=[
+                Asset(type=AssetType.URL, value="https://api.example.com/v1/user", source="har"),
+                Asset(type=AssetType.PARAMETER, value="https://api.example.com/v1/user?id", source="har"),
+            ],
+        )
+        EndpointGraphAnalyzer().analyze(ctx)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            j_mod = importlib.import_module("reports.json_exporter")
+            j_fn = next(getattr(j_mod, n) for n in dir(j_mod) if callable(getattr(j_mod, n)) and "export" in n.lower())
+            j_out = Path(tmp) / "report.json"
+            j_fn(ctx, str(j_out))
+            data = json.loads(j_out.read_text(encoding="utf-8"))
+            graph = data.get("endpoint_graph") or (data.get("artifacts") or {}).get("endpoint_graph")
+            self.assertIsInstance(graph, dict)
+            self.assertEqual(graph["host_count"], 1)
+
+            m_mod = importlib.import_module("reports.md_exporter")
+            m_fn = next(getattr(m_mod, n) for n in dir(m_mod) if callable(getattr(m_mod, n)) and "export" in n.lower())
+            m_out = Path(tmp) / "report.md"
+            m_fn(ctx, str(m_out))
+            md_text = m_out.read_text(encoding="utf-8")
+            self.assertIn("Endpoint Graph", md_text)
+            self.assertIn("Parameterized Paths", md_text)
+
 if __name__ == "__main__":
     unittest.main()
