@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scopeweave"
+version = "0.2.0"
+description = "Scope-enforced HTTP/API reconnaissance and passive synthesis engine"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.0",
+    "aiohttp>=3.9",
+    "pyyaml>=6.0",
+    "rich>=13.0",
+]
+
+[project.scripts]
+scopeweave = "cli:main"
+scopeweave-synth = "core.synthesis_loop:main"
+
+[tool.setuptools]
+py-modules = ["cli"]
+packages = ["core", "adapters", "reports"]
