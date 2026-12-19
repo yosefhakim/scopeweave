@@ -25,7 +25,8 @@ class Correlator:
         for host, items in by_host.items():
             categories = sorted({f.category for f in items})
             base_score = sum(_SEV_WEIGHT.get(f.severity, 1) * f.confidence for f in items)
-            bonus = 1.25 if len(categories) >= 2 else max((_CAT_BONUS.get(c, 1.0) for c in categories), default=1.0)
+            max_cat_bonus = max((_CAT_BONUS.get(c, 1.0) for c in categories), default=1.0)
+            bonus = max(1.25 if len(categories) >= 2 else 1.0, max_cat_bonus)
             if host in asset_hosts:
                 bonus += 0.15
             score = round(base_score * bonus, 2)
