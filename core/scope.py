@@ -1,22 +1,29 @@
 from __future__ import annotations
 from fnmatch import fnmatchcase
-from urllib.parse import urlparse
+from urllib.parse import urlsplit
 from core.models import Target
 
 class ScopeManager:
     def __init__(self, target: Target) -> None:
         self.target = target
-        raw = target.root.strip().lower()
-        for p in ("https://", "http://"):
-            if raw.startswith(p):
-                raw = raw[len(p):]
-        self.root = raw.split("/")[0]
+        self.root = self._host(target.root)
         self.includes = [x.strip().lower() for x in target.include if x.strip()]
         self.excludes = [x.strip().lower() for x in target.exclude if x.strip()]
 
     def _host(self, value: str) -> str:
         s = value.strip().lower()
-        return (urlparse(s).hostname or "").lower() if "://" in s else s.split("/")[0].split(":")[0]
+        if not s:
+            return ""
+        if "://" not in s:
+            host_part = s.split("/", 1)[0]
+            if host_part.count(":") >= 2 and not host_part.startswith("["):
+                s = f"//[{host_part}]"
+            else:
+                s = f"//{s}"
+        try:
+            return (urlsplit(s).hostname or "").lower()
+        except ValueError:
+            return ""
 
     def is_in_scope(self, value: str) -> bool:
         host = self._host(value)
