@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from enum import Enum
 from hashlib import sha256
 from typing import Any
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 class Severity(str, Enum):
     INFO = "info"
@@ -47,6 +47,7 @@ class Finding(BaseModel):
     evidence: dict[str, Any] = Field(default_factory=dict)
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+    @computed_field
     @property
     def fingerprint(self) -> str:
         return sha256(f"{self.category}:{self.target}:{self.title}".lower().encode()).hexdigest()[:16]
