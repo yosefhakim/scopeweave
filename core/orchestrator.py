@@ -50,5 +50,11 @@ class Orchestrator:
             ctx.artifacts.update(res.artifacts)
             ctx.artifacts[f"adapter:{adapter.name}"] = {"status": "ok", "assets_added": aa, "findings_added": af}
 
-        await asyncio.gather(*(_exec(a) for a in self.adapters))
+        results = await asyncio.gather(*(_exec(a) for a in self.adapters), return_exceptions=True)
+        for adapter, outcome in zip(self.adapters, results):
+            if isinstance(outcome, Exception):
+                ctx.artifacts[f"adapter:{adapter.name}"] = {
+                    "status": "error",
+                    "error": f"{type(outcome).__name__}: {outcome}",
+                }
         return ctx
