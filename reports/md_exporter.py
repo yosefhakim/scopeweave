@@ -61,3 +61,5 @@ def export_markdown(ctx: ScanContext, out_path: str | Path) -> Path:
     content = "\n".join(lines)
     path.write_text(content, encoding="utf-8")
     return path
+
+export_md = export_markdown
