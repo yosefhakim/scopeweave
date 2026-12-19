@@ -29,15 +29,6 @@ class SynthesisTests(unittest.TestCase):
         self.assertIn("api.example.com/v1/user", summary["parameterized_paths"])
 
 
-    def test_endpoint_graph_analyzer(self):
-        from core.graph_analyzer import EndpointGraphAnalyzer
-        from core.models import Asset, AssetType, ScanContext, Target
-        ctx = ScanContext(target=Target(root="example.com"), assets=[Asset(type=AssetType.URL, value="https://api.example.com/v1/user", source="har"), Asset(type=AssetType.PARAMETER, value="https://api.example.com/v1/user?id", source="har")])
-        summary = EndpointGraphAnalyzer().analyze(ctx)
-        self.assertEqual(summary["host_count"], 1)
-        self.assertIn("api.example.com/v1/user", summary["parameterized_paths"])
-
-
     def test_synthesis_loop_runner_guardrails_and_jsonl(self):
         import json
         import tempfile
@@ -136,5 +127,21 @@ class SynthesisTests(unittest.TestCase):
             self.assertIn("Endpoint Graph", md_text)
             self.assertIn("Parameterized Paths", md_text)
 
+    def test_cli_synthesis_samples_flag(self):
+        import json
+        import subprocess
+        import sys
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            log_path = Path(tmp) / "cli_synth.jsonl"
+            proc = subprocess.run([sys.executable, "cli.py", "example.com", "--synthesis-samples", "fixtures/synthesis_samples.json", "--synthesis-log", str(log_path)], capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, msg=proc.stderr or proc.stdout)
+            self.assertTrue(log_path.exists())
+            lines = log_path.read_text(encoding="utf-8").strip().splitlines()
+            self.assertGreaterEqual(len(lines), 1)
+            parsed = json.loads(lines[0])
+            self.assertIn("sample_count", parsed)
+            
 if __name__ == "__main__":
     unittest.main()
