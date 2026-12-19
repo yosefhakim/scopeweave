@@ -13,8 +13,9 @@ from core.graph_analyzer import EndpointGraphAnalyzer
 from core.diff_engine import DiffEngine, HttpSnapshot
 from core.models import ScanContext, Target
 from core.orchestrator import Orchestrator
+from core.synthesis_loop import ArtifactSample, LoopGuardrails, SynthesisLoopRunner
 from reports.json_exporter import export_json
-from reports.md_exporter import export_md
+from reports.md_exporter import export_markdown as export_md
 from reports.sarif_exporter import export_sarif
 
 console = Console()
@@ -30,6 +31,20 @@ def _load_snapshot(path_str: str, default_label: str) -> HttpSnapshot:
     raw = json.loads(Path(path_str).read_text(encoding="utf-8"))
     return HttpSnapshot(url=str(raw["url"]), status=int(raw["status"]), headers=dict(raw.get("headers") or {}), body=str(raw.get("body") or ""), label=str(raw.get("label") or default_label))
 
+def _load_synthesis_samples(path_str: str) -> list[ArtifactSample]:
+    raw_items = json.loads(Path(path_str).read_text(encoding="utf-8"))
+    return [
+        ArtifactSample(
+            target=str(item["target"]),
+            base_body=str(item["base_body"]),
+            var_body=str(item["var_body"]),
+            expected_anomaly=bool(item["expected_anomaly"]),
+            base_timing_ms=[float(x) for x in item["base_timing_ms"]] if item.get("base_timing_ms") is not None else None,
+            var_timing_ms=[float(x) for x in item["var_timing_ms"]] if item.get("var_timing_ms") is not None else None,
+        )
+        for item in raw_items
+    ]
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="scopeweave", description="Modular async recon & security orchestrator")
     parser.add_argument("target", help="Root domain (e.g. example.com)")
@@ -39,6 +54,8 @@ def main() -> None:
     parser.add_argument("--har", default=None, help="Optional Burp/Browser HAR export path")
     parser.add_argument("--diff-baseline", default=None, help="JSON snapshot for baseline response")
     parser.add_argument("--diff-variant", default=None, help="JSON snapshot for variant response")
+    parser.add_argument("--synthesis-samples", default=None, help="JSON file with artifact samples for bounded synthesis loop")
+    parser.add_argument("--synthesis-log", default="artifacts/synthesis_log.jsonl", help="JSONL output path for synthesis loop logs")
     parser.add_argument("--json-out", default=None, help="Export ScanContext to JSON")
     parser.add_argument("--md-out", default=None, help="Export summary to Markdown")
     parser.add_argument("--sarif", default=None, help="Export findings to SARIF")
@@ -60,6 +77,11 @@ def main() -> None:
 
     graph_summary = EndpointGraphAnalyzer().analyze(result)
     Correlator().correlate(result)
+
+    if args.synthesis_samples:
+        samples = _load_synthesis_samples(args.synthesis_samples)
+        synth_record = SynthesisLoopRunner(LoopGuardrails(log_path=args.synthesis_log)).run(samples)
+        result.artifacts["synthesis"] = synth_record
 
     if args.json_out:
         export_json(result, args.json_out)
