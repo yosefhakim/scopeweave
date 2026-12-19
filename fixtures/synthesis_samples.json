@@ -2,10 +2,42 @@
   {
     "target": "https://api.example.com/me",
     "base_body": "{\"ok\":true}",
-    "var_body": "{\"user\":\"admin\",\"token\":\"xyz987\"}",
+    "var_body": "{\"user\":\"admin\",\"role\":\"superuser\",\"token\":\"xyz987\"}",
     "expected_anomaly": true,
     "base_timing_ms": [120.0, 125.0],
     "var_timing_ms": [640.0, 690.0]
+  },
+  {
+    "target": "https://api.example.com/v1/profile",
+    "base_body": "{\"status\":\"guest\"}",
+    "var_body": "{\"id\":42,\"email\":\"ops@example.com\",\"role\":\"staff\",\"mfa_enabled\":false,\"scopes\":[\"read:all\",\"write:users\"]}",
+    "expected_anomaly": true,
+    "base_timing_ms": [95.0, 100.0, 98.0],
+    "var_timing_ms": [310.0, 330.0, 322.0]
+  },
+  {
+    "target": "https://api.example.com/v1/session",
+    "base_body": "{\"active\":false,\"state\":\"anon\"}",
+    "var_body": "{\"jwt\":\"eyJhbGciOiJIUzI1NiJ9.a8f3K9xPq2Lm7VzR4nT6wYc1B5eD0hJ.uQ9sM2kX\",\"s\":\"1\"}",
+    "expected_anomaly": true,
+    "base_timing_ms": [140.0, 148.0],
+    "var_timing_ms": [290.0, 315.0]
+  },
+  {
+    "target": "https://api.example.com/v1/auth/verify",
+    "base_body": "{\"verified\":false}",
+    "var_body": "{\"verified\":false}",
+    "expected_anomaly": true,
+    "base_timing_ms": [88.0, 92.0, 90.0],
+    "var_timing_ms": [580.0, 595.0, 588.0]
+  },
+  {
+    "target": "https://api.example.com/v1/settings",
+    "base_body": "{\"theme\":\"dark\",\"lang\":\"en\"}",
+    "var_body": "{\"theme\":\"dark\",\"lang\":\"en\",\"admin_override\":true,\"debug_key\":\"k9Qp4mX2zR7v\"}",
+    "expected_anomaly": true,
+    "base_timing_ms": [110.0, 114.0],
+    "var_timing_ms": [230.0, 240.0]
   },
   {
     "target": "https://api.example.com/ping",
@@ -14,5 +46,37 @@
     "expected_anomaly": false,
     "base_timing_ms": [100.0, 102.0],
     "var_timing_ms": [101.0, 103.0]
+  },
+  {
+    "target": "https://api.example.com/v1/catalog",
+    "base_body": "{\"items\":[\"a\",\"b\",\"c\"],\"page\":1}",
+    "var_body": "{\"items\":[\"a\",\"b\",\"c\"],\"page\":1}",
+    "expected_anomaly": false,
+    "base_timing_ms": [120.0, 380.0, 90.0, 410.0],
+    "var_timing_ms": [260.0, 390.0, 110.0, 340.0]
+  },
+  {
+    "target": "https://api.example.com/v1/health",
+    "base_body": "{\"status\":\"ok\",\"ts\":1700000100,\"node\":\"edge-1\"}",
+    "var_body": "{\"status\":\"ok\",\"ts\":1700000142,\"node\":\"edge-2\"}",
+    "expected_anomaly": false,
+    "base_timing_ms": [85.0, 130.0, 95.0],
+    "var_timing_ms": [115.0, 145.0, 105.0]
+  },
+  {
+    "target": "https://api.example.com/v1/feed",
+    "base_body": "{\"count\":3,\"next\":null}",
+    "var_body": "{\"count\":3,\"next\":null,\"cached\":true}",
+    "expected_anomaly": false,
+    "base_timing_ms": [180.0, 260.0, 140.0],
+    "var_timing_ms": [210.0, 290.0, 195.0]
+  },
+  {
+    "target": "https://api.example.com/v1/search",
+    "base_body": "{\"results\":[\"guide\",\"faq\"],\"total\":2}",
+    "var_body": "{\"results\":[\"guide\",\"faq\",\"ref\"],\"total\":3}",
+    "expected_anomaly": false,
+    "base_timing_ms": [150.0, 190.0, 165.0],
+    "var_timing_ms": [420.0, 460.0, 410.0]
   }
 ]
