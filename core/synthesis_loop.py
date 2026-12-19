@@ -159,14 +159,19 @@ def _load_samples(path: str) -> list[ArtifactSample]:
     return [ArtifactSample(**item) for item in raw]
 
 
-if __name__ == "__main__":
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run bounded synthesis threshold loop.")
     parser.add_argument("--samples", default="fixtures/synthesis_samples.json", help="Path to samples JSON file.")
     parser.add_argument("--log", default="artifacts/synthesis_log.jsonl", help="Path to output JSONL log file.")
     parser.add_argument("--max-iters", type=int, default=8, help="Maximum threshold iterations to evaluate.")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     loaded_samples = _load_samples(args.samples)
     guardrails = LoopGuardrails(max_iterations=args.max_iters, log_path=args.log)
     result = SynthesisLoopRunner(guardrails).run(loaded_samples)
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
