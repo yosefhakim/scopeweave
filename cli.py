@@ -9,6 +9,7 @@ from rich.table import Table
 from adapters.burp_har import BurpHarAdapter
 from adapters.passive_ct import PassiveCtAdapter
 from core.correlator import Correlator
+from core.graph_analyzer import EndpointGraphAnalyzer
 from core.diff_engine import DiffEngine, HttpSnapshot
 from core.models import ScanContext, Target
 from core.orchestrator import Orchestrator
@@ -57,6 +58,7 @@ def main() -> None:
                 seen.add(f.fingerprint)
                 result.findings.append(f)
 
+    graph_summary = EndpointGraphAnalyzer().analyze(result)
     Correlator().correlate(result)
 
     if args.json_out:
@@ -72,6 +74,9 @@ def main() -> None:
     table.add_row("Assets", str(len(result.assets)))
     table.add_row("Findings", str(len(result.findings)))
     table.add_row("Chains", str(len((result.artifacts.get("correlation") or {}).get("attack_chains") or [])))
+    table.add_row("Graph Hosts", str(graph_summary["host_count"]))
+    table.add_row("Graph Edges", str(graph_summary["edge_count"]))
+    table.add_row("Param Paths", str(len(graph_summary["parameterized_paths"])))
     console.print(table)
 
 if __name__ == "__main__":
