@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 from core.models import Finding, ScanContext, Severity
 
 _SEV_WEIGHT = {Severity.INFO: 1, Severity.LOW: 2, Severity.MEDIUM: 4, Severity.HIGH: 7, Severity.CRITICAL: 10}
-_CAT_BONUS = {"authz_bypass": 1.35, "authz_diff": 1.2, "anomaly_math": 1.15}
+_CAT_BONUS = {"authz_bypass": 1.35, "authz_diff": 1.2, "anomaly_math": 1.08}
 
 def _host_of(target: str) -> str:
     raw = target.strip().lower()

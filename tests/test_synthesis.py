@@ -65,5 +65,40 @@ class SynthesisTests(unittest.TestCase):
             self.assertEqual(timeout_rec["stop_reason"], "runtime_budget_exceeded")
             self.assertEqual(timeout_rec["iterations_executed"], 0)
 
+
+    def test_correlator_resists_low_confidence_noise(self):
+        from core.correlator import Correlator
+        from core.models import Asset, AssetType, Finding, ScanContext, Severity, Target
+
+        noisy_findings = [
+            Finding(title=f"Noise {i}", category="anomaly_math", severity=Severity.MEDIUM, target="https://noisy.example.com/a", source_tool="synthesis_engine", confidence=0.2)
+            for i in range(6)
+        ]
+        clean_finding = [
+            Finding(title="Auth Diff", category="authz_diff", severity=Severity.HIGH, target="https://real.example.com/me", source_tool="diff_engine", confidence=0.95)
+        ]
+        ctx_noisy = ScanContext(target=Target(root="example.com"), assets=[Asset(type=AssetType.URL, value="https://noisy.example.com/a", source="har")], findings=noisy_findings)
+        ctx_real = ScanContext(target=Target(root="example.com"), assets=[Asset(type=AssetType.URL, value="https://real.example.com/me", source="har")], findings=clean_finding)
+        s_noisy = Correlator().correlate(ctx_noisy)
+        s_real = Correlator().correlate(ctx_real)
+
+        def top_score(summary: dict, ctx: ScanContext) -> float:
+            art = ctx.artifacts.get("correlation") if isinstance(ctx.artifacts, dict) else None
+            if isinstance(art, dict):
+                for key in ("host_scores", "hosts", "host_risk", "risk_by_host"):
+                    block = art.get(key)
+                    if isinstance(block, dict) and block:
+                        vals = [v.get("score", v.get("risk_score", v)) if isinstance(v, dict) else v for v in block.values()]
+                        return max(float(x) for x in vals)
+            top = summary.get("top_findings") or []
+            if top and isinstance(top[0], dict):
+                return max(float(item.get("risk_score", item.get("score", item.get("confidence", 0.0)))) for item in top)
+            return float(summary.get("hosts_with_findings", 0))
+
+        noisy_score = top_score(s_noisy, ctx_noisy)
+        real_score = top_score(s_real, ctx_real)
+        self.assertLessEqual(noisy_score, real_score)
+        self.assertEqual(s_noisy["hosts_with_findings"], 1)
+        self.assertEqual(s_real["hosts_with_findings"], 1)
 if __name__ == "__main__":
     unittest.main()
