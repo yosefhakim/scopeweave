@@ -19,5 +19,23 @@ class SynthesisTests(unittest.TestCase):
         findings = diff_with_math(base, var, TimingSample("/api", [120, 125]), TimingSample("/api", [640, 690]))
         self.assertTrue(any(f.category == "anomaly_math" for f in findings))
 
+
+    def test_endpoint_graph_analyzer(self):
+        from core.graph_analyzer import EndpointGraphAnalyzer
+        from core.models import Asset, AssetType, ScanContext, Target
+        ctx = ScanContext(target=Target(root="example.com"), assets=[Asset(type=AssetType.URL, value="https://api.example.com/v1/user", source="har"), Asset(type=AssetType.PARAMETER, value="https://api.example.com/v1/user?id", source="har")])
+        summary = EndpointGraphAnalyzer().analyze(ctx)
+        self.assertEqual(summary["host_count"], 1)
+        self.assertIn("api.example.com/v1/user", summary["parameterized_paths"])
+
+
+    def test_endpoint_graph_analyzer(self):
+        from core.graph_analyzer import EndpointGraphAnalyzer
+        from core.models import Asset, AssetType, ScanContext, Target
+        ctx = ScanContext(target=Target(root="example.com"), assets=[Asset(type=AssetType.URL, value="https://api.example.com/v1/user", source="har"), Asset(type=AssetType.PARAMETER, value="https://api.example.com/v1/user?id", source="har")])
+        summary = EndpointGraphAnalyzer().analyze(ctx)
+        self.assertEqual(summary["host_count"], 1)
+        self.assertIn("api.example.com/v1/user", summary["parameterized_paths"])
+
 if __name__ == "__main__":
     unittest.main()
