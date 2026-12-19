@@ -49,3 +49,12 @@ class DiffEngine:
         if missing:
             findings.append(Finding(title="Missing security headers", category="headers", severity=Severity.LOW, target=baseline.url, source_tool=source_tool, confidence=0.9, evidence={"missing": missing}))
         return findings
+
+from core.synthesis_engine import TimingSample, anomaly_score
+
+def diff_with_math(baseline: HttpSnapshot, variant: HttpSnapshot, base_timing: TimingSample | None = None, var_timing: TimingSample | None = None, threshold: float = 0.65) -> list[Finding]:
+    out = DiffEngine().compare(baseline, variant)
+    metrics = anomaly_score(baseline.body, variant.body, base_timing, var_timing)
+    if metrics["anomaly_score"] >= threshold:
+        out.append(Finding(title="Mathematical anomaly signal", category="anomaly_math", severity=Severity.MEDIUM, target=baseline.url, source_tool="synthesis_engine", confidence=round(min(0.95, metrics["anomaly_score"]), 2), evidence=metrics))
+    return out
