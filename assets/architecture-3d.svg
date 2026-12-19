@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" width="1200" height="260" role="img" aria-label="ScopeWeave 4-Layer Architecture Diagram">
+  <defs>
+    <linearGradient id="archBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050811"/>
+      <stop offset="100%" stop-color="#0b1022"/>
+    </linearGradient>
+    <linearGradient id="card1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0c1b33"/>
+      <stop offset="100%" stop-color="#081224"/>
+    </linearGradient>
+    <linearGradient id="card2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0c2038"/>
+      <stop offset="100%" stop-color="#0a1328"/>
+    </linearGradient>
+    <linearGradient id="card3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#171738"/>
+      <stop offset="100%" stop-color="#0c1026"/>
+    </linearGradient>
+    <linearGradient id="card4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#20143b"/>
+      <stop offset="100%" stop-color="#0d0e24"/>
+    </linearGradient>
+    <linearGradient id="flowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="50%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#a855f7"/>
+    </linearGradient>
+    <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <clipPath id="archClip">
+      <rect width="1200" height="260" rx="16"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#archClip)">
+    <rect width="1200" height="260" fill="url(#archBg)"/>
+
+    <!-- Subtle background grid -->
+    <g stroke="#1e293b" stroke-width="0.8" opacity="0.35">
+      <line x1="0" y1="65" x2="1200" y2="65"/>
+      <line x1="0" y1="130" x2="1200" y2="130"/>
+      <line x1="0" y1="195" x2="1200" y2="195"/>
+      <line x1="200" y1="0" x2="200" y2="260"/>
+      <line x1="400" y1="0" x2="400" y2="260"/>
+      <line x1="600" y1="0" x2="600" y2="260"/>
+      <line x1="800" y1="0" x2="800" y2="260"/>
+      <line x1="1000" y1="0" x2="1000" y2="260"/>
+    </g>
+
+    <!-- Header label -->
+    <text x="42" y="36" fill="#64748b" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="12" letter-spacing="1.6">
+      SCOPEWEAVE PIPELINE · 4-LAYER ISOMETRIC ARCHITECTURE
+    </text>
+
+    <!-- Animated connecting arrows & pulsing data packets -->
+    <g>
+      <!-- Arrow 1 -> 2 -->
+      <line x1="274" y1="136" x2="318" y2="136" stroke="#22d3ee" stroke-width="2" stroke-dasharray="5 5" opacity="0.85">
+        <animate attributeName="stroke-dashoffset" from="0" to="-20" dur="1.4s" repeatCount="indefinite"/>
+      </line>
+      <polygon points="315,130 326,136 315,142" fill="#22d3ee"/>
+      <circle cx="274" cy="136" r="4" fill="#67e8f9" filter="url(#softGlow)">
+        <animate attributeName="cx" values="274;316" dur="1.4s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0;1;0" dur="1.4s" repeatCount="indefinite"/>
+      </circle>
+
+      <!-- Arrow 2 -> 3 -->
+      <line x1="566" y1="136" x2="610" y2="136" stroke="#60a5fa" stroke-width="2" stroke-dasharray="5 5" opacity="0.85">
+        <animate attributeName="stroke-dashoffset" from="0" to="-20" dur="1.4s" repeatCount="indefinite"/>
+      </line>
+      <polygon points="607,130 618,136 607,142" fill="#60a5fa"/>
+      <circle cx="566" cy="136" r="4" fill="#93c5fd" filter="url(#softGlow)">
+        <animate attributeName="cx" values="566;608" dur="1.4s" begin="0.35s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0;1;0" dur="1.4s" begin="0.35s" repeatCount="indefinite"/>
+      </circle>
+
+      <!-- Arrow 3 -> 4 -->
+      <line x1="868" y1="136" x2="912" y2="136" stroke="#a855f7" stroke-width="2" stroke-dasharray="5 5" opacity="0.85">
+        <animate attributeName="stroke-dashoffset" from="0" to="-20" dur="1.4s" repeatCount="indefinite"/>
+      </line>
+      <polygon points="909,130 920,136 909,142" fill="#a855f7"/>
+      <circle cx="868" cy="136" r="4" fill="#d8b4fe" filter="url(#softGlow)">
+        <animate attributeName="cx" values="868;910" dur="1.4s" begin="0.7s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0;1;0" dur="1.4s" begin="0.7s" repeatCount="indefinite"/>
+      </circle>
+    </g>
+
+    <!-- Layer 01 -->
+    <g transform="translate(38, 66)">
+      <polygon points="0,12 12,0 236,0 224,12" fill="#22d3ee" fill-opacity="0.16"/>
+      <polygon points="224,12 236,0 236,136 224,148" fill="#083344" fill-opacity="0.7"/>
+      <rect x="0" y="12" width="224" height="136" rx="10" fill="url(#card1)" stroke="#22d3ee" stroke-width="1.4" stroke-opacity="0.8"/>
+      <rect x="16" y="28" width="38" height="22" rx="6" fill="#083344" stroke="#22d3ee" stroke-opacity="0.6"/>
+      <text x="27" y="43" fill="#67e8f9" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700">01</text>
+      <text x="16" y="78" fill="#f1f5f9" font-family="'Inter', system-ui, sans-serif" font-size="16" font-weight="700">HAR &amp; Fixtures</text>
+      <text x="16" y="102" fill="#94a3b8" font-family="'JetBrains Mono', monospace" font-size="11.5">adapters/burp_har.py</text>
+      <text x="16" y="122" fill="#64748b" font-family="'JetBrains Mono', monospace" font-size="11">passive_ct · 10 samples</text>
+    </g>
+
+    <!-- Layer 02 -->
+    <g transform="translate(330, 66)">
+      <polygon points="0,12 12,0 236,0 224,12" fill="#38bdf8" fill-opacity="0.16"/>
+      <polygon points="224,12 236,0 236,136 224,148" fill="#0c2d48" fill-opacity="0.7"/>
+      <rect x="0" y="12" width="224" height="136" rx="10" fill="url(#card2)" stroke="#38bdf8" stroke-width="1.4" stroke-opacity="0.8"/>
+      <rect x="16" y="28" width="38" height="22" rx="6" fill="#0c2d48" stroke="#38bdf8" stroke-opacity="0.6"/>
+      <text x="27" y="43" fill="#7dd3fc" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700">02</text>
+      <text x="16" y="78" fill="#f1f5f9" font-family="'Inter', system-ui, sans-serif" font-size="16" font-weight="700">Scope · Diff · Graph</text>
+      <text x="16" y="102" fill="#94a3b8" font-family="'JetBrains Mono', monospace" font-size="11.5">scope · diff · correlator</text>
+      <text x="16" y="122" fill="#64748b" font-family="'JetBrains Mono', monospace" font-size="11">state-diff · endpoint graph</text>
+    </g>
+
+    <!-- Layer 03 -->
+    <g transform="translate(622, 66)">
+      <polygon points="0,12 12,0 246,0 234,12" fill="#818cf8" fill-opacity="0.18"/>
+      <polygon points="234,12 246,0 246,136 234,148" fill="#1e1b4b" fill-opacity="0.75"/>
+      <rect x="0" y="12" width="234" height="136" rx="10" fill="url(#card3)" stroke="#818cf8" stroke-width="1.4" stroke-opacity="0.85"/>
+      <rect x="16" y="28" width="38" height="22" rx="6" fill="#1e1b4b" stroke="#818cf8" stroke-opacity="0.6"/>
+      <text x="27" y="43" fill="#a5b4fc" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700">03</text>
+      <text x="16" y="78" fill="#f1f5f9" font-family="'Inter', system-ui, sans-serif" font-size="15" font-weight="700">Entropy · Similarity · Jitter</text>
+      <text x="16" y="102" fill="#94a3b8" font-family="'JetBrains Mono', monospace" font-size="11.5">synthesis_engine.py</text>
+      <text x="16" y="122" fill="#64748b" font-family="'JetBrains Mono', monospace" font-size="11">zero-dep math &amp; physics</text>
+    </g>
+
+    <!-- Layer 04 -->
+    <g transform="translate(924, 66)">
+      <polygon points="0,12 12,0 238,0 226,12" fill="#a855f7" fill-opacity="0.18"/>
+      <polygon points="226,12 238,0 238,136 226,148" fill="#3b0764" fill-opacity="0.7"/>
+      <rect x="0" y="12" width="226" height="136" rx="10" fill="url(#card4)" stroke="#a855f7" stroke-width="1.4" stroke-opacity="0.85"/>
+      <rect x="16" y="28" width="38" height="22" rx="6" fill="#3b0764" stroke="#a855f7" stroke-opacity="0.6"/>
+      <text x="27" y="43" fill="#d8b4fe" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700">04</text>
+      <text x="16" y="78" fill="#f1f5f9" font-family="'Inter', system-ui, sans-serif" font-size="14.5" font-weight="700">JSON · MD · SARIF · Synth Log</text>
+      <text x="16" y="102" fill="#94a3b8" font-family="'JetBrains Mono', monospace" font-size="11.5">reports/ · synthesis_loop</text>
+      <text x="16" y="122" fill="#64748b" font-family="'JetBrains Mono', monospace" font-size="11">SARIF 2.1.0 · JSONL</text>
+    </g>
+
+    <!-- Bottom glowing baseline -->
+    <rect x="38" y="232" width="1124" height="2.5" rx="1.2" fill="url(#flowGrad)" opacity="0.65">
+      <animate attributeName="opacity" values="0.35;0.9;0.35" dur="3.6s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="1" y="1" width="1198" height="258" rx="15" fill="none" stroke="#334155" stroke-width="1.4" opacity="0.6"/>
+  </g>
+</svg>
