@@ -46,5 +46,32 @@ class ScopeWeaveTests(unittest.TestCase):
             self.assertGreaterEqual(len(out.assets), 2)
             self.assertEqual(len(out.findings), 1)
 
+    def test_scope_port_and_ipv6_normalization(self):
+        from core.models import Target
+        from core.scope import ScopeManager
+        sm = ScopeManager(Target(root="example.com:8443", authorized=True))
+        self.assertEqual(sm._host("api.example.com:8443/v1"), "api.example.com")
+        self.assertIn("::1", sm._host("http://[::1]:8080/health"))
+        self.assertIn("::1", sm._host("[::1]:8080"))
+
+    def test_correlator_preserves_max_category_bonus(self):
+        import core.correlator as corr_mod
+        cats = {"authz_bypass", "headers"}
+        max_bonus = max((corr_mod._CAT_BONUS.get(c, 1.0) for c in cats), default=1.0)
+        self.assertGreaterEqual(max_bonus, 1.35)
+
+    def test_burp_har_handles_invalid_json(self):
+        import asyncio, tempfile
+        from pathlib import Path as _P
+        from adapters.burp_har import BurpHarAdapter
+        from core.models import ScanContext, Target
+        with tempfile.TemporaryDirectory() as td:
+            bad = _P(td) / "broken.har"
+            bad.write_text("{not valid json", encoding="utf-8")
+            ctx = ScanContext(target=Target(root="example.com", authorized=True))
+            res = asyncio.run(BurpHarAdapter(str(bad)).run(ctx))
+            self.assertEqual(res.assets, [])
+
+
 if __name__ == "__main__":
     unittest.main()
