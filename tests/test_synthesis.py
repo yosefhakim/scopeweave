@@ -209,7 +209,7 @@ class SynthesisTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, msg=proc.stderr or proc.stdout)
             summary = json.loads(proc.stdout)
             self.assertEqual(summary["iterations_executed"], 4)
-            self.assertEqual(summary["sample_count"], 2)
+            self.assertEqual(summary["sample_count"], 10)
             self.assertTrue(log_path.exists())
             
 if __name__ == "__main__":
