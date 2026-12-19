@@ -1,0 +1,18 @@
+[
+  {
+    "target": "https://api.example.com/me",
+    "base_body": "{\"ok\":true}",
+    "var_body": "{\"user\":\"admin\",\"token\":\"xyz987\"}",
+    "expected_anomaly": true,
+    "base_timing_ms": [120.0, 125.0],
+    "var_timing_ms": [640.0, 690.0]
+  },
+  {
+    "target": "https://api.example.com/ping",
+    "base_body": "{\"ok\":true}",
+    "var_body": "{\"ok\":true}",
+    "expected_anomaly": false,
+    "base_timing_ms": [100.0, 102.0],
+    "var_timing_ms": [101.0, 103.0]
+  }
+]
