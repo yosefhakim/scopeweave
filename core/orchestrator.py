@@ -11,8 +11,20 @@ class Orchestrator:
 
     async def run(self, ctx: ScanContext) -> ScanContext:
         scope = ScopeManager(ctx.target)
-        seen_a = {a.fingerprint for a in ctx.assets}
-        seen_f = {f.fingerprint for f in ctx.findings}
+        seen_a: set[str] = set()
+        dedup_assets = []
+        for a in ctx.assets:
+            if a.fingerprint not in seen_a:
+                seen_a.add(a.fingerprint)
+                dedup_assets.append(a)
+        ctx.assets = dedup_assets
+        seen_f: set[str] = set()
+        dedup_findings = []
+        for f in ctx.findings:
+            if f.fingerprint not in seen_f:
+                seen_f.add(f.fingerprint)
+                dedup_findings.append(f)
+        ctx.findings = dedup_findings
         sem = asyncio.Semaphore(max(1, ctx.concurrency))
 
         async def _exec(adapter: BaseAdapter) -> None:

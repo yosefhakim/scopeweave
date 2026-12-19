@@ -1,7 +1,9 @@
 import asyncio
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from adapters.burp_har import BurpHarAdapter
 from core.correlator import Correlator
 from core.diff_engine import DiffEngine, HttpSnapshot
 from core.models import Asset, AssetType, Finding, ScanContext, Severity, Target
@@ -26,11 +28,23 @@ class ScopeWeaveTests(unittest.TestCase):
         self.assertEqual(summary["hosts_with_findings"], 1)
 
     def test_orchestrator_dedup_and_sarif(self):
-        ctx = ScanContext(target=Target(root="example.com"), findings=[Finding(title="X", category="hdr", severity=Severity.LOW, target="https://example.com", source_tool="test", confidence=0.9)])
+        f = Finding(title="X", category="hdr", severity=Severity.LOW, target="https://example.com", source_tool="test", confidence=0.9)
+        ctx = ScanContext(target=Target(root="example.com"), findings=[f, f])
         out = asyncio.run(Orchestrator([]).run(ctx))
+        self.assertEqual(len(out.findings), 1)
         with tempfile.TemporaryDirectory() as tmp:
             p = export_sarif(out, str(Path(tmp) / "out.sarif"))
             self.assertTrue(p.exists())
+
+    def test_burp_har_adapter(self):
+        har = {"log": {"entries": [{"request": {"method": "GET", "url": "http://api.example.com/v1/user?id=1", "headers": [{"name": "Authorization", "value": "Bearer x"}]}}]}}
+        with tempfile.TemporaryDirectory() as tmp:
+            hp = Path(tmp) / "sample.har"
+            hp.write_text(json.dumps(har), encoding="utf-8")
+            ctx = ScanContext(target=Target(root="example.com"))
+            out = asyncio.run(Orchestrator([BurpHarAdapter(str(hp))]).run(ctx))
+            self.assertGreaterEqual(len(out.assets), 2)
+            self.assertEqual(len(out.findings), 1)
 
 if __name__ == "__main__":
     unittest.main()
