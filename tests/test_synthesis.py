@@ -1,6 +1,6 @@
 import unittest
 from core.diff_engine import HttpSnapshot, diff_with_math
-from core.synthesis_engine import TimingSample, anomaly_score, shannon_entropy
+from core.synthesis_engine import TimingSample, anomaly_score, shannon_entropy, jaccard_similarity, cosine_similarity, normalized_edit_distance, signal_decay
 
 class SynthesisTests(unittest.TestCase):
     def test_entropy_and_timing(self):
@@ -142,6 +142,75 @@ class SynthesisTests(unittest.TestCase):
             self.assertGreaterEqual(len(lines), 1)
             parsed = json.loads(lines[0])
             self.assertIn("sample_count", parsed)
+
+    def test_similarity_metrics_and_signal_decay(self):
+        self.assertEqual(jaccard_similarity("", ""), 1.0)
+        self.assertEqual(jaccard_similarity("hello world", "world hello"), 1.0)
+        self.assertGreater(jaccard_similarity("alpha beta gamma", "alpha beta delta"), 0.0)
+        self.assertLess(jaccard_similarity("alpha beta", "gamma delta"), 0.1)
+
+        self.assertEqual(cosine_similarity("", ""), 1.0)
+        self.assertEqual(cosine_similarity("alpha beta", ""), 0.0)
+        self.assertAlmostEqual(cosine_similarity("foo foo bar", "foo foo bar"), 1.0, places=4)
+        self.assertGreater(cosine_similarity("api user admin", "api user guest"), 0.5)
+
+        self.assertEqual(normalized_edit_distance("same", "same"), 0.0)
+        self.assertGreater(normalized_edit_distance("kitten", "sitting"), 0.0)
+        self.assertLessEqual(normalized_edit_distance("kitten", "sitting"), 1.0)
+        big_a = "a" * 300
+        big_b = "a" * 250 + "b" * 50
+        big_dist = normalized_edit_distance(big_a, big_b)
+        self.assertGreater(big_dist, 0.0)
+        self.assertLessEqual(big_dist, 1.0)
+
+        self.assertAlmostEqual(signal_decay(10.0, 0.0, 3600.0), 10.0)
+        self.assertAlmostEqual(signal_decay(10.0, 3600.0, 3600.0), 5.0)
+        self.assertAlmostEqual(signal_decay(10.0, 7200.0, 3600.0), 2.5)
+        self.assertAlmostEqual(signal_decay(10.0, -50.0, 3600.0), 10.0)
+
+    def test_anomaly_score_jitter_damping_and_bounded_length(self):
+        low_jitter = anomaly_score("ok", "ok", TimingSample("/a", [100.0, 100.0]), TimingSample("/a", [300.0, 300.0]))
+        high_jitter = anomaly_score("ok", "ok", TimingSample("/a", [10.0, 400.0]), TimingSample("/a", [300.0, 300.0]))
+        self.assertGreater(low_jitter["anomaly_score"], high_jitter["anomaly_score"])
+        huge = anomaly_score("a", "a" * 5000)
+        self.assertLessEqual(huge["len_diff"], 1.0)
+        self.assertLessEqual(huge["anomaly_score"], 1.0)
+
+    def test_synthesis_loop_empty_samples(self):
+        import tempfile
+        from pathlib import Path
+        from core.synthesis_loop import LoopGuardrails, SynthesisLoopRunner
+
+        with tempfile.TemporaryDirectory() as tmp:
+            log_path = Path(tmp) / "empty.jsonl"
+            runner = SynthesisLoopRunner(LoopGuardrails(max_iterations=4, log_path=str(log_path)))
+            record = runner.run([], baseline_threshold=0.72)
+            self.assertEqual(record["stop_reason"], "empty_samples")
+            self.assertEqual(record["selected_threshold"], 0.72)
+            self.assertEqual(record["sample_count"], 0)
+            self.assertEqual(record["iterations_executed"], 0)
+            self.assertIsNone(record["best_evaluation"])
+            self.assertTrue(log_path.exists())
+
+    def test_synthesis_loop_module_cli(self):
+        import json
+        import subprocess
+        import sys
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            log_path = Path(tmp) / "module_cli.jsonl"
+            proc = subprocess.run(
+                [sys.executable, "-m", "core.synthesis_loop", "--samples", "fixtures/synthesis_samples.json", "--log", str(log_path), "--max-iters", "4"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(proc.returncode, 0, msg=proc.stderr or proc.stdout)
+            summary = json.loads(proc.stdout)
+            self.assertEqual(summary["iterations_executed"], 4)
+            self.assertEqual(summary["sample_count"], 2)
+            self.assertTrue(log_path.exists())
             
 if __name__ == "__main__":
     unittest.main()
