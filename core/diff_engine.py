@@ -3,6 +3,7 @@ import json
 from dataclasses import dataclass
 from typing import Any
 from core.models import Finding, Severity
+from core.synthesis_engine import TimingSample, anomaly_score
 
 @dataclass
 class HttpSnapshot:
@@ -12,7 +13,7 @@ class HttpSnapshot:
     body: str
     label: str = "baseline"
 
-    def json_keys(self) -> set[str] | None:
+    def json_keys(self, max_list_items: int = 200) -> set[str] | None:
         try:
             data = json.loads(self.body)
         except ValueError:
@@ -24,8 +25,9 @@ class HttpSnapshot:
                     p = f"{prefix}.{k}" if prefix else str(k)
                     keys.add(p)
                     _walk(v, p)
-            elif isinstance(obj, list) and obj:
-                _walk(obj[0], f"{prefix}[]")
+            elif isinstance(obj, list):
+                for item in obj[:max_list_items]:
+                    _walk(item, f"{prefix}[]")
         _walk(data)
         return keys
 
@@ -49,8 +51,6 @@ class DiffEngine:
         if missing:
             findings.append(Finding(title="Missing security headers", category="headers", severity=Severity.LOW, target=baseline.url, source_tool=source_tool, confidence=0.9, evidence={"missing": missing}))
         return findings
-
-from core.synthesis_engine import TimingSample, anomaly_score
 
 def diff_with_math(baseline: HttpSnapshot, variant: HttpSnapshot, base_timing: TimingSample | None = None, var_timing: TimingSample | None = None, threshold: float = 0.65) -> list[Finding]:
     out = DiffEngine().compare(baseline, variant)
