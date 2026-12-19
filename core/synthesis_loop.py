@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import json
 import time
 from dataclasses import asdict, dataclass
@@ -26,6 +27,7 @@ class LoopGuardrails:
     min_threshold: float = 0.35
     max_threshold: float = 0.90
     fp_penalty: float = 2.0
+    fn_penalty: float = 0.5
     log_path: str = "artifacts/synthesis_log.jsonl"
 
 
@@ -60,6 +62,12 @@ class SynthesisLoopRunner:
         metrics = anomaly_score(sample.base_body, sample.var_body, base_t, var_t)
         return float(metrics["anomaly_score"])
 
+    def _write_log(self, record: dict) -> None:
+        log_file = Path(self.guardrails.log_path)
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        with log_file.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+
     def run(
         self,
         samples: Iterable[ArtifactSample],
@@ -69,6 +77,20 @@ class SynthesisLoopRunner:
         g = self.guardrails
         sample_list = list(samples)
         started = time.monotonic()
+
+        if not sample_list:
+            record = {
+                "timestamp_monotonic": round(time.monotonic() - started, 4),
+                "stop_reason": "empty_samples",
+                "sample_count": 0,
+                "iterations_executed": 0,
+                "baseline_threshold": baseline_threshold,
+                "selected_threshold": baseline_threshold,
+                "best_evaluation": None,
+                "evaluations": [],
+            }
+            self._write_log(record)
+            return record
 
         scores = [self._score_sample(s) for s in sample_list]
         candidates = self._build_candidates()
@@ -95,7 +117,7 @@ class SynthesisLoopRunner:
                 else:
                     tn += 1
 
-            objective = round(float(tp) - (g.fp_penalty * fp) - (0.5 * fn), 4)
+            objective = round(float(tp) - (g.fp_penalty * fp) - (g.fn_penalty * fn), 4)
             accepted = (best_eval is None) or (objective > best_eval.objective_score)
             reason = "new_best_objective" if accepted else "below_current_best"
 
@@ -126,9 +148,25 @@ class SynthesisLoopRunner:
             "evaluations": [asdict(e) for e in evaluations],
         }
 
-        log_file = Path(g.log_path)
-        log_file.parent.mkdir(parents=True, exist_ok=True)
-        with log_file.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
-
+        self._write_log(record)
         return record
+
+
+def _load_samples(path: str) -> list[ArtifactSample]:
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(raw, list):
+        raise ValueError(f"Expected JSON list in {path}")
+    return [ArtifactSample(**item) for item in raw]
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Run bounded synthesis threshold loop.")
+    parser.add_argument("--samples", default="fixtures/synthesis_samples.json", help="Path to samples JSON file.")
+    parser.add_argument("--log", default="artifacts/synthesis_log.jsonl", help="Path to output JSONL log file.")
+    parser.add_argument("--max-iters", type=int, default=8, help="Maximum threshold iterations to evaluate.")
+    args = parser.parse_args()
+
+    loaded_samples = _load_samples(args.samples)
+    guardrails = LoopGuardrails(max_iterations=args.max_iters, log_path=args.log)
+    result = SynthesisLoopRunner(guardrails).run(loaded_samples)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
