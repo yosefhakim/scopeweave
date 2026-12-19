@@ -1,7 +1,7 @@
 from __future__ import annotations
 from collections import defaultdict
-from urllib.parse import urlparse
-from core.models import Asset, AssetType, ScanContext
+from urllib.parse import parse_qs, urlparse
+from core.models import AssetType, ScanContext
 
 class EndpointGraphAnalyzer:
     def analyze(self, ctx: ScanContext) -> dict:
@@ -16,11 +16,12 @@ class EndpointGraphAnalyzer:
                 if host:
                     hosts[host].add(p.path or "/")
             elif a.type == AssetType.PARAMETER and "?" in a.value:
-                base, param = a.value.rsplit("?", 1)
-                p = urlparse(base)
+                p = urlparse(a.value)
                 host = (p.hostname or "").lower()
                 if host:
-                    params_by_path[f"{host}{p.path or '/'}"].add(param)
+                    qs = parse_qs(p.query, keep_blank_values=True)
+                    for param in qs:
+                        params_by_path[f"{host}{p.path or '/'}"].add(param)
         edges = sum(len(v) for v in hosts.values())
         summary = {
             "host_count": len(hosts),
