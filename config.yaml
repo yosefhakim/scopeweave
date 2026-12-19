@@ -1,0 +1,10 @@
+profiles:
+  stealth:
+    concurrency: 5
+    rate_limit_rps: 2.0
+  normal:
+    concurrency: 20
+    rate_limit_rps: 10.0
+  fast:
+    concurrency: 50
+    rate_limit_rps: 25.0

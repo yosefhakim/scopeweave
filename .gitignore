@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+.env
+reports/*.sarif
+reports/*.json
+.pytest_cache/
